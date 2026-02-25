@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statin Tedavi Karar Destek Sistemi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Tüm yazı tiplerini Helvetica olarak ayarla */
+        body {
+            font-family: 'Helvetica', 'Arial', sans-serif !important;
+        }
+        
+        .card {
+            transition: all 0.3s ease;
+        }
+        .step-active {
+            border-left: 4px solid #3b82f6;
+            background-color: #eff6ff;
+        }
+        
+        /* Input ve butonlar için font zorlaması */
+        input, button, select, textarea, label {
+            font-family: 'Helvetica', 'Arial', sans-serif !important;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <div class="max-w-3xl mx-auto py-8 px-4">
+        <!-- Başlık Bölümü -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-slate-800">Statin Tedavi Algoritması</h1>
+            <p class="text-slate-500 mt-2">SUT Kriterlerine Uygun Rapor Uygunluk Kontrolü</p>
+            <p class="text-slate-400 text-sm mt-1 font-medium">Hazırlayan: Uzm. Dr. Kağan Karamustafalıoğlu / Mersin Üniv. Tıp Fakültesi, Nefroloji BD</p>
+        </header>
+
+        <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
+            <!-- Durum Seçimi (Adım 1) -->
+            <div id="step1" class="p-6 border-b border-gray-100">
+                <h2 class="text-lg font-semibold text-slate-700 mb-4 flex items-center">
+                    <span class="bg-blue-600 text-white w-7 h-7 rounded-full flex items-center justify-center mr-3 text-sm">1</span>
+                    Hasta Durumu
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <label class="relative border-2 rounded-xl p-4 cursor-pointer hover:bg-gray-50 transition border-gray-200" id="label-new">
+                        <input type="radio" name="patientStatus" value="new" class="hidden" checked onchange="updateUI()">
+                        <div class="font-medium">Yeni Başlayacak</div>
+                        <div class="text-xs text-gray-500">İlk kez ilaç kullanacak</div>
+                    </label>
+                    <label class="relative border-2 rounded-xl p-4 cursor-pointer hover:bg-gray-50 transition border-gray-200" id="label-gap">
+                        <input type="radio" name="patientStatus" value="gap" class="hidden" onchange="updateUI()">
+                        <div class="font-medium">Tedaviye Ara Vermiş</div>
+                        <div class="text-xs text-gray-500">6 ay ve üzeri ara verenler</div>
+                    </label>
+                    <label class="relative border-2 rounded-xl p-4 cursor-pointer hover:bg-gray-50 transition border-gray-200" id="label-renew">
+                        <input type="radio" name="patientStatus" value="renew" class="hidden" onchange="updateUI()">
+                        <div class="font-medium">Rapor Yenileme</div>
+                        <div class="text-xs text-gray-500">Süresi biten raporlar</div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Yenileme Bilgisi (Sadece Yenileme Seçilirse) -->
+            <div id="renewalInfo" class="hidden p-6 bg-blue-50">
+                <div class="flex items-start">
+                    <svg class="w-6 h-6 text-blue-600 mt-0.5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <div>
+                        <h3 class="font-bold text-blue-800">Rapor Yenileme Kuralı</h3>
+                        <p class="text-blue-700 text-sm mt-1">
+                            Yapılan tetkik sonucu dikkate alınmaz. Eski rapor tarihi veya tedaviye başlama değerlerinin belirtilmesi yeterlidir. Yeni tetkik sonucu istenmez.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ana Algoritma Alanı -->
+            <div id="mainAlgorithm">
+                <!-- Mevcut Hastalıklar -->
+                <div class="p-6 border-b border-gray-100">
+                    <h2 class="text-lg font-semibold text-slate-700 mb-4 flex items-center">
+                        <span class="bg-blue-600 text-white w-7 h-7 rounded-full flex items-center justify-center mr-3 text-sm">2</span>
+                        Mevcut Hastalıklar
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50">
+                            <input type="checkbox" id="dis-diabetes" class="w-5 h-5 rounded text-blue-600" onchange="calculate()">
+                            <label for="dis-diabetes" class="text-sm cursor-pointer">Diabetes Mellitus</label>
+                        </div>
+                        <div class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50">
+                            <input type="checkbox" id="dis-coronary" class="w-5 h-5 rounded text-blue-600" onchange="calculate()">
+                            <label for="dis-coronary" class="text-sm cursor-pointer">Koroner Arter Hastalığı / MI / AKS</label>
+                        </div>
+                        <div class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50">
+                            <input type="checkbox" id="dis-stroke" class="w-5 h-5 rounded text-blue-600" onchange="calculate()">
+                            <label for="dis-stroke" class="text-sm cursor-pointer">Geçirilmiş İnme</label>
+                        </div>
+                        <div class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50">
+                            <input type="checkbox" id="dis-peripheral" class="w-5 h-5 rounded text-blue-600" onchange="calculate()">
+                            <label for="dis-peripheral" class="text-sm cursor-pointer">Periferik Arter Hastalığı</label>
+                        </div>
+                        <div class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50">
+                            <input type="checkbox" id="dis-aort" class="w-5 h-5 rounded text-blue-600" onchange="calculate()">
+                            <label for="dis-aort" class="text-sm cursor-pointer">Abdominal Aort Anevrizması</label>
+                        </div>
+                        <div class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50">
+                            <input type="checkbox" id="dis-carotid" class="w-5 h-5 rounded text-blue-600" onchange="calculate()">
+                            <label for="dis-carotid" class="text-sm cursor-pointer">Karotid Arter Hastalığı</label>
+                        </div>
+                    </div>
+
+                    <!-- SUT Kural Hatırlatması -->
+                    <div id="warningBox" class="mt-6 w-full bg-yellow-50 border border-yellow-100 rounded-lg p-4 text-left hidden">
+                        <div class="flex items-start">
+                            <svg class="w-5 h-5 text-yellow-600 mr-2 mt-0.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                            <div>
+                                <h4 class="text-sm font-bold text-yellow-800">SUT Kural Hatırlatması:</h4>
+                                <ul id="warningList" class="text-xs text-yellow-700 mt-1 list-disc ml-4 space-y-1"></ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ek Risk Faktörleri -->
+                <div id="riskFactorSection" class="p-6 border-b border-gray-100">
+                    <h2 class="text-lg font-semibold text-slate-700 mb-4 flex items-center">
+                        <span class="bg-blue-600 text-white w-7 h-7 rounded-full flex items-center justify-center mr-3 text-sm">3</span>
+                        Ek Risk Faktörleri
+                    </h2>
+                    <div class="space-y-3">
+                        <div class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50">
+                            <input type="checkbox" id="risk-ht" class="w-5 h-5 rounded text-blue-600" onchange="calculate()">
+                            <label for="risk-ht" class="text-sm cursor-pointer">Hipertansiyon</label>
+                        </div>
+                        <div class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50">
+                            <input type="checkbox" id="risk-family" class="w-5 h-5 rounded text-blue-600" onchange="calculate()">
+                            <label for="risk-family" class="text-sm cursor-pointer">Ailede erken KVH öyküsü</label>
+                        </div>
+                        <div class="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50">
+                            <input type="checkbox" id="risk-age" class="w-5 h-5 rounded text-blue-600" onchange="calculate()">
+                            <label for="risk-age" class="text-sm cursor-pointer">65 yaş ve üstü hasta</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LDL Girişi -->
+                <div class="p-6 bg-slate-50">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="flex-1">
+                            <label class="block text-sm font-bold text-slate-700 mb-2">Hastanın Mevcut LDL Düzeyi (mg/dL)</label>
+                            <input type="number" id="ldlValue" placeholder="Örn: 155" class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 focus:border-blue-500 outline-none text-lg font-bold" oninput="calculate()">
+                        </div>
+                        <div class="bg-white p-4 rounded-xl border-2 border-slate-200 flex-1 flex flex-col items-center justify-center">
+                            <span class="text-xs text-slate-500 uppercase font-bold">Gerekli Eşik Değer</span>
+                            <span id="targetLdl" class="text-3xl font-black text-blue-600">---</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SONUÇ PANELİ -->
+            <div id="resultPanel" class="p-8 hidden">
+                <div id="resultBox" class="rounded-2xl p-6 border-2 flex flex-col items-center text-center">
+                    <div id="resultIcon" class="w-16 h-16 rounded-full flex items-center justify-center mb-4">
+                        <!-- Icon JS ile değişecek -->
+                    </div>
+                    <h2 id="resultTitle" class="text-2xl font-bold mb-2"></h2>
+                    <p id="resultDesc" class="text-slate-600 max-w-md"></p>
+                </div>
+            </div>
+        </div>
+
+        <footer class="mt-8 text-center text-gray-400 text-sm">
+            Rapor Süresi: 2 YIL | SUT Kriterlerine dayalıdır.
+        </footer>
+    </div>
+
+    <script>
+        function updateUI() {
+            const status = document.querySelector('input[name="patientStatus"]:checked').value;
+            const labels = ['new', 'gap', 'renew'];
+            
+            labels.forEach(l => {
+                const el = document.getElementById(`label-${l}`);
+                if (l === status) {
+                    el.classList.add('border-blue-500', 'bg-blue-50');
+                    el.classList.remove('border-gray-200');
+                } else {
+                    el.classList.remove('border-blue-500', 'bg-blue-50');
+                    el.classList.add('border-gray-200');
+                }
+            });
+
+            if (status === 'renew') {
+                document.getElementById('renewalInfo').classList.remove('hidden');
+                document.getElementById('mainAlgorithm').classList.add('opacity-40', 'pointer-events-none');
+                document.getElementById('warningBox').classList.add('hidden');
+                showRenewalResult();
+            } else {
+                document.getElementById('renewalInfo').classList.add('hidden');
+                document.getElementById('mainAlgorithm').classList.remove('opacity-40', 'pointer-events-none');
+                calculate();
+            }
+        }
+
+        function calculate() {
+            const status = document.querySelector('input[name="patientStatus"]:checked').value;
+            if (status === 'renew') return;
+
+            const diseases = [
+                document.getElementById('dis-diabetes').checked,
+                document.getElementById('dis-coronary').checked,
+                document.getElementById('dis-stroke').checked,
+                document.getElementById('dis-peripheral').checked,
+                document.getElementById('dis-aort').checked,
+                document.getElementById('dis-carotid').checked
+            ];
+
+            const risks = [
+                document.getElementById('risk-ht').checked,
+                document.getElementById('risk-family').checked,
+                document.getElementById('risk-age').checked
+            ];
+
+            const ldl = parseFloat(document.getElementById('ldlValue').value);
+            const riskCount = risks.filter(Boolean).length;
+            const hasDisease = diseases.some(Boolean);
+
+            let target = 190;
+            let group = 'A';
+
+            if (hasDisease) {
+                target = 70;
+                group = 'Ç';
+            } else if (riskCount >= 3) {
+                target = 130;
+                group = 'C';
+            } else if (riskCount >= 2) {
+                target = 160;
+                group = 'B';
+            } else {
+                target = 190;
+                group = 'A';
+            }
+
+            document.getElementById('targetLdl').textContent = target;
+
+            updateWarningBox(group);
+
+            if (isNaN(ldl)) {
+                document.getElementById('resultPanel').classList.add('hidden');
+                return;
+            }
+
+            showResult(ldl, target, group);
+        }
+
+        function updateWarningBox(group) {
+            const warnBox = document.getElementById('warningBox');
+            const warnList = document.getElementById('warningList');
+            warnList.innerHTML = '';
+            warnBox.classList.remove('hidden');
+
+            if (group !== 'Ç') {
+                const li1 = document.createElement('li');
+                li1.textContent = "Son 6 ay içinde en az 1 hafta ara ile yapılmış İKİ tetkik sonucu da yüksek olmalıdır.";
+                const li2 = document.createElement('li');
+                li2.textContent = "Her iki tetkik sonucu da raporda belirtilmelidir.";
+                warnList.appendChild(li1);
+                warnList.appendChild(li2);
+            } else {
+                const li = document.createElement('li');
+                li.textContent = "Kritik hastalıklarda tek tetkik yeterlidir (LDL > 70 mg/dL).";
+                warnList.appendChild(li);
+            }
+        }
+
+        function showResult(ldl, target, group) {
+            const panel = document.getElementById('resultPanel');
+            const box = document.getElementById('resultBox');
+            const icon = document.getElementById('resultIcon');
+            const title = document.getElementById('resultTitle');
+            const desc = document.getElementById('resultDesc');
+
+            panel.classList.remove('hidden');
+
+            if (ldl > target) {
+                box.className = "rounded-2xl p-6 border-2 flex flex-col items-center text-center border-green-200 bg-green-50";
+                icon.className = "w-16 h-16 rounded-full flex items-center justify-center mb-4 bg-green-500 text-white";
+                icon.innerHTML = '<svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>';
+                title.textContent = "RAPOR UYGUNDUR";
+                title.className = "text-2xl font-bold mb-2 text-green-800";
+                desc.textContent = `Hasta kriterleri sağlıyor (LDL > ${target} mg/dL). Uzman hekim raporu düzenlenebilir.`;
+            } else {
+                box.className = "rounded-2xl p-6 border-2 flex flex-col items-center text-center border-red-200 bg-red-50";
+                icon.className = "w-16 h-16 rounded-full flex items-center justify-center mb-4 bg-red-500 text-white";
+                icon.innerHTML = '<svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path></svg>';
+                title.textContent = "RAPOR UYGUN DEĞİLDİR";
+                title.className = "text-2xl font-bold mb-2 text-red-800";
+                desc.textContent = `LDL değeri eşik değerin (${target} mg/dL) altında kaldığı için bu aşamada rapor düzenlenemez.`;
+            }
+        }
+
+        function showRenewalResult() {
+            const panel = document.getElementById('resultPanel');
+            const box = document.getElementById('resultBox');
+            const icon = document.getElementById('resultIcon');
+            const title = document.getElementById('resultTitle');
+            const desc = document.getElementById('resultDesc');
+
+            panel.classList.remove('hidden');
+            
+            box.className = "rounded-2xl p-6 border-2 flex flex-col items-center text-center border-blue-200 bg-blue-50";
+            icon.className = "w-16 h-16 rounded-full flex items-center justify-center mb-4 bg-blue-500 text-white";
+            icon.innerHTML = '<svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>';
+            title.textContent = "YENİLEME YAPILABİLİR";
+            title.className = "text-2xl font-bold mb-2 text-blue-800";
+            desc.textContent = "Rapor süresi biten hastalar için LDL seviyesine bakılmaksızın yenileme yapılabilir. Başlangıç değerleri ve ilk rapor tarihi belirtilmelidir.";
+        }
+
+        updateUI();
+    </script>
+</body>
+</html>
